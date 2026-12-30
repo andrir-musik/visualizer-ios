@@ -1,0 +1,1117 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.fas, .fab, .far, .fa {
+    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
+}
+
+:root {
+    --canvas-scale: 0.25;
+    --frame-scale: 1.95; /* DEFAULT SKALA 195% */
+    --frame-x: 0px;
+    --frame-y: 0px;
+    --bg-blur: 21px;
+    --panel-alpha: 0.12;
+}
+
+body {
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #060608;
+    color: #fff;
+    overflow: hidden;
+    position: relative;
+    padding:
+        max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px))
+        env(safe-area-inset-right, 0px)
+        max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px))
+        env(safe-area-inset-left, 0px);
+}
+
+/* KANVAS VIDEO YOUTUBE 16:9 */
+.viewport-workspace {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+}
+
+.youtube-canvas-16x9 {
+    width: 1920px;
+    height: 1080px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #0a0a0d;
+    overflow: hidden;
+    flex-shrink: 0;
+    transform: scale(var(--canvas-scale));
+    transform-origin: center center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+}
+
+/* LAYER BACKGROUND BLUR */
+#bg-blur-layer {
+    position: absolute;
+    top: -10%; left: -10%;
+    width: 120%; height: 120%;
+    background-size: cover;
+    background-position: center;
+    filter: blur(var(--bg-blur)) brightness(0.80) saturate(120%);
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#bg-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.offscreen-export-canvas {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    opacity: 0.001;
+    pointer-events: none;
+}
+
+/* ========================================================
+   FRAME UTAMA MUSIC CONTROL HORIZONTAL LIQUID GLASS (820x286)
+   ======================================================== */
+.player-container {
+    width: 820px;
+    height: 286px;
+    transform: translate3d(var(--frame-x), var(--frame-y), 0) scale(var(--frame-scale));
+    transform-origin: center center;
+    background: rgba(255, 255, 255, var(--panel-alpha));
+    backdrop-filter: blur(26px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    border-radius: 44px;
+    padding: 24px 38px 22px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.28),
+        inset 0 2px 10px rgba(255, 255, 255, 0.16),
+        inset 0 -3px 8px rgba(255, 226, 202, 0.12),
+        inset 1px 0 0 rgba(255, 255, 255, 0.09),
+        inset -1px 0 0 rgba(255, 255, 255, 0.07);
+    border: none;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    z-index: 2;
+}
+
+/* GARIS CAHAYA TEPI DASAR (HALUS & NATURAL) */
+.player-container::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    z-index: 4;
+    background: conic-gradient(from 0deg at 50% 50%,
+        rgba(255, 255, 255, 0.36) 0deg,
+        rgba(255, 255, 255, 0.28) 24deg,
+        rgba(255, 255, 255, 0.20) 40deg,
+        rgba(255, 255, 255, 0.07) 68deg,
+        rgba(255, 255, 255, 0.06) 120deg,
+        rgba(255, 238, 220, 0.20) 146deg,
+        rgba(255, 226, 200, 0.26) 166deg,
+        rgba(255, 226, 200, 0.22) 180deg,
+        rgba(255, 220, 190, 0.32) 202deg,
+        rgba(255, 255, 255, 0.18) 224deg,
+        rgba(255, 255, 255, 0.07) 248deg,
+        rgba(255, 255, 255, 0.06) 292deg,
+        rgba(255, 255, 255, 0.28) 318deg,
+        rgba(255, 255, 255, 0.42) 336deg,
+        rgba(255, 255, 255, 0.36) 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* KILAUAN SPEKULAR LIQUID GLASS MENGORBIT (LEBIH LEMBUT & TIDAK MENYILAUKAN) */
+@property --glint {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 330deg;
+}
+@keyframes glintOrbit {
+    from { --glint: 0deg; }
+    to   { --glint: 360deg; }
+}
+.player-container::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2.2px;
+    pointer-events: none;
+    z-index: 5;
+    background: conic-gradient(from var(--glint) at 50% 50%,
+        rgba(255, 255, 255, 0.68) 0deg,
+        rgba(255, 255, 255, 0.45) 14deg,
+        rgba(255, 255, 255, 0.16) 34deg,
+        rgba(255, 255, 255, 0.00) 58deg,
+        rgba(255, 255, 255, 0.00) 142deg,
+        rgba(255, 255, 255, 0.22) 166deg,
+        rgba(255, 255, 255, 0.50) 180deg,
+        rgba(255, 255, 255, 0.22) 194deg,
+        rgba(255, 255, 255, 0.00) 218deg,
+        rgba(255, 255, 255, 0.00) 302deg,
+        rgba(255, 255, 255, 0.16) 326deg,
+        rgba(255, 255, 255, 0.45) 346deg,
+        rgba(255, 255, 255, 0.68) 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.35));
+    animation: glintOrbit 8s linear infinite;
+}
+
+/* SAPUAN KILAUAN KACA DIAGONAL SANGAT TIPIS */
+@keyframes glassSheenSweep {
+    0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+    15%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+}
+.glass-sheen-overlay {
+    position: absolute;
+    inset: -20px 0;
+    width: 44%;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.02) 30%,
+        rgba(255, 255, 255, 0.065) 50%,
+        rgba(255, 255, 255, 0.02) 70%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    animation: glassSheenSweep 8s linear infinite;
+}
+
+.player-container > *:not(.glass-sheen-overlay) {
+    position: relative;
+    z-index: 2;
+}
+
+/* ========================================================
+   BARIS 1: JUDUL & ARTIS TENGAH + VISUALIZER RAPAT KANAN
+   ======================================================== */
+.info-visualizer-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    width: 100%;
+    height: 76px;
+}
+
+.song-info {
+    width: 72%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.marquee-container {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+}
+
+.marquee-container.is-overflow {
+    justify-content: flex-start;
+}
+
+.artist-marquee {
+    margin-top: 3px;
+}
+
+.marquee-content {
+    display: flex;
+    width: max-content;
+    animation: scrollSeamlessSmooth 20s linear infinite;
+    animation-play-state: paused;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+}
+
+#song-title, #song-title-clone,
+#artist-name, #artist-name-clone {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding-right: 48px;
+    text-shadow: none !important;
+}
+
+.marquee-container:not(.is-overflow) #song-title,
+.marquee-container:not(.is-overflow) #artist-name {
+    padding-right: 0;
+}
+
+/* JUDUL LAGU DIKECILKAN SEDIKIT (28.5px) */
+#song-title, #song-title-clone {
+    font-size: 28.5px;
+    font-weight: 600;
+    letter-spacing: -0.35px;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+#artist-name, #artist-name-clone {
+    font-size: 24.5px;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: -0.15px;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.marquee-container:not(.is-overflow) #song-title-clone,
+.marquee-container:not(.is-overflow) #artist-name-clone {
+    display: none;
+}
+
+@keyframes scrollSeamlessSmooth {
+    0%, 12.5% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.run-marquee {
+    animation-play-state: running !important;
+}
+
+/* VISUALIZER 6 BATANG RAPAT DI KANAN ATAS */
+.visualizer {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2.2px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.visualizer .bar {
+    width: 5.2px;
+    height: 40px;
+    background-color: #ffffff;
+    border-radius: 999px;
+    transform-origin: center center;
+    transform: scaleY(0.15);
+    transition: transform 0.05s ease-out;
+    will-change: transform;
+}
+
+/* ========================================================
+   BARIS 2: WAKTU KIRI - PROGRESS BAR - SISA WAKTU KANAN
+   ======================================================== */
+.progress-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    padding: 0 2px;
+}
+
+.time-label {
+    font-size: 21px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.88);
+    min-width: 60px;
+    letter-spacing: -0.2px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+#current-time {
+    text-align: left;
+}
+
+#duration {
+    text-align: right;
+}
+
+/* SLIDER PROGRESS BAR & SLIDER PENGATURAN */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+    touch-action: pan-y;
+    --fill: 0%;
+}
+
+.progress-container input[type="range"] {
+    flex: 1;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #ffffff var(--fill), rgba(255, 255, 255, 0.28) var(--fill));
+    transition: height 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ios-settings-panel input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+}
+
+input[type="range"].is-scrubbing::-webkit-slider-runnable-track {
+    height: 14px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+input[type="range"]::-moz-range-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+input[type="range"]::-moz-range-progress {
+    height: 10px;
+    border-radius: 999px;
+    background: #ffffff;
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+/* ========================================================
+   BARIS 3: BINTANG VIBRANCY iOS (52px) - PREV/PLAY/NEXT - OUTPUT BESAR
+   ======================================================== */
+.controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    width: 100%;
+    height: 68px;
+}
+
+/* BINTANG ALA iOS (PERSIS LINGKARAN MERAH): putih padat opacity 62%, ujung membulat, 52px, tanpa shadow */
+.star-btn {
+    position: absolute;
+    left: 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    filter: none !important;
+    box-shadow: none !important;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.star-btn .ios-star-svg {
+    width: 52px;
+    height: 52px;
+    display: block;
+    filter: none !important;
+}
+
+.star-btn .ios-star-svg polygon {
+    fill: #ffffff;
+    stroke: #ffffff;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.62;
+    filter: none !important;
+    transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+}
+
+.star-btn.active {
+    transform: scale(1.12);
+}
+
+.star-btn.active .ios-star-svg polygon {
+    fill: #ff2d55 !important;
+    stroke: #ff2d55 !important;
+    stroke-width: 1.2;
+    opacity: 1;
+    filter: none !important;
+}
+
+/* TOMBOL KONTROL UTAMA */
+.main-controls {
+    display: flex;
+    align-items: center;
+    gap: 58px;
+}
+
+.control-btn, .play-btn {
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.control-btn {
+    width: 76px;
+    height: 76px;
+    opacity: 0.96;
+    transition: transform 0.1s;
+}
+
+.control-btn:active {
+    transform: scale(0.9);
+}
+
+.ios-track-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    stroke: currentColor;
+    stroke-width: 2.5px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    paint-order: stroke fill;
+}
+
+.control-btn .ios-track-svg {
+    transform: scaleX(1.15) scaleY(0.95);
+}
+
+.play-btn {
+    font-size: 52px;
+    width: 64px;
+    height: 64px;
+    transition: transform 0.1s;
+}
+
+.play-btn:active {
+    transform: scale(0.9);
+}
+
+.ios-pause-svg {
+    width: 44px;
+    height: 60px;
+    display: block;
+}
+
+/* TOMBOL OUTPUT AUDIO DI KANAN BAWAH (UKURAN DIPERBESAR) */
+.player-container .device-btn {
+    position: absolute;
+    right: 2px;
+    width: 60px;
+    height: 60px;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s ease;
+}
+
+.player-container .device-btn:active {
+    transform: scale(0.9);
+}
+
+.player-container .device-btn .ref-airpods-icon {
+    width: 54px;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.player-container .device-btn .ref-airpods-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.player-container .device-btn .svg-airplay-wrapper {
+    width: 48px;
+    height: 48px;
+}
+
+.player-container .device-btn .svg-airpods-wrapper,
+.player-container .device-btn .svg-airpods-icon {
+    width: 46px;
+    height: 54px;
+}
+
+.player-container .device-btn .svg-speaker-bt-wrapper {
+    width: 52px;
+    height: 42px;
+    transform: none;
+    margin-right: 0;
+}
+
+.player-container .device-btn i {
+    font-size: 46px;
+    color: #ffffff;
+}
+
+.player-container .device-btn .disc-spin {
+    font-size: 50px;
+}
+
+/* IKON DI DALAM MODAL OUTPUT AUDIO */
+.svg-airplay-wrapper {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.svg-airplay-icon {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.earbud-icon-wrapper {
+    width: 28px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    position: relative;
+    margin-right: 2px;
+}
+
+.earbud-icon-img {
+    width: 72px !important;
+    height: 72px !important;
+    max-width: none !important;
+    object-fit: contain;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.earbud-icon-svg {
+    width: 30px;
+    height: 21px;
+    display: block;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.svg-airpods-wrapper {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.svg-airpods-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.svg-speaker-bt-wrapper {
+    width: 24px;
+    height: 20px;
+    transform: scale(0.9);
+    margin-right: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.svg-speaker-bt-icon {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.disc-spin {
+    display: inline-block;
+    font-size: 18px;
+    transform-origin: 50% 50%;
+    animation: discSpin 3.8s linear infinite;
+    will-change: transform;
+}
+
+@keyframes discSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* ========================================================
+   MODAL OVERLAY & MENU ASISTEN
+   ======================================================== */
+.ios-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.25s ease;
+    padding: 16px;
+}
+
+.ios-modal-overlay.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.ios-modal-content {
+    width: 88%;
+    max-width: 325px;
+    max-height: 88vh;
+    overflow-y: auto;
+    margin: auto;
+    transform: scale(0.92);
+    opacity: 0;
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.ios-modal-overlay.show .ios-modal-content {
+    transform: scale(1);
+    opacity: 1;
+}
+
+.ios-input-modal {
+    padding: 16px;
+    background: rgba(42, 42, 46, 0.96);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ios-text-input {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 14px;
+}
+
+.modal-header {
+    background: rgba(35, 35, 38, 0.95);
+    color: rgba(255, 255, 255, 0.72);
+    padding: 14px;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.modal-option-btn {
+    width: 100%;
+    background: rgba(35, 35, 38, 0.95);
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 14px;
+    font-size: 15.5px;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.modal-option-btn:last-of-type {
+    border-bottom: none;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+}
+
+.modal-option-btn.selected-output {
+    color: #007aff;
+    font-weight: 600;
+}
+
+.modal-cancel-btn {
+    width: 100%;
+    background: #fff;
+    color: #000;
+    border: none;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 14px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+/* PANEL PENGATURAN & EXPORT */
+.ios-settings-panel {
+    background: rgba(35, 35, 40, 0.97);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+
+.ios-settings-panel .modal-header {
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font-size: 15px;
+    border-radius: 0;
+}
+
+.settings-body {
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.setting-group label,
+.setting-label-row {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+}
+
+.ios-select {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13.5px;
+    outline: none;
+}
+
+.volume-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.ios-small-btn {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ios-small-btn.primary { background: #007aff; }
+.ios-small-btn.danger  { background: #ff3b30; }
+.ios-small-btn.success { background: #34c759; }
+
+.codec-info-box {
+    font-size: 12px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+
+/* OVERLAY PROGRESS RENDER */
+.export-progress-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.25s ease;
+    padding: 16px;
+}
+
+.export-progress-overlay.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.export-progress-card {
+    width: 90%;
+    max-width: 340px;
+    background: #1e1e24;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 18px;
+    text-align: center;
+}
+
+.export-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+}
+
+.export-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.65);
+    margin-bottom: 14px;
+}
+
+.export-progress-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.export-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #007aff, #34c759);
+    border-radius: 999px;
+    transition: width 0.15s linear;
+}
+
+.export-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-top: 8px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.export-debug-line {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 6px;
+}
+
+/* ASSISTIVE TOUCH */
+.assistive-touch {
+    position: fixed;
+    top: 22%;
+    right: 14px;
+    width: 65px;
+    height: 65px;
+    transform: scale(0.90);
+    z-index: 99999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+    cursor: pointer;
+    background: transparent !important;
+    user-select: none;
+    -webkit-user-select: none;
+    border-radius: 50%;
+}
+
+.assistive-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+    transition: transform 0.15s ease, opacity 0.2s ease;
+    opacity: 0.85;
+}
+
+.assistive-touch:active .assistive-svg {
+    transform: scale(0.92);
+    opacity: 1;
+}
+
+/* Efek cembung: lapisan di belakang frame, latar luar sedikit digelapkan */
+#lapis-lensa{position:absolute;pointer-events:none;transform:translate3d(var(--frame-x),var(--frame-y),0) scale(var(--frame-scale));transform-origin:center}
+body.lensa-aktif #player-container{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.lensa-aktif #bg-blur-layer::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.22)}
+
+.visualizer{scale:1 var(--viz-tinggi,1);opacity:var(--viz-alpha,1)}
+.player-container.gaya-ios::before,.player-container.gaya-ios::after{background:var(--kilau);padding:1.4px;opacity:1;animation:none;filter:none}
+.player-container.gaya-ios::after{display:none}
+.player-container.gaya-ios.gaya-dua::after{display:block;inset:6px;border-radius:38px}
+
+.player-container{background:linear-gradient(var(--warna-frame,transparent),var(--warna-frame,transparent)),rgba(255,255,255,var(--panel-alpha))}
+@property --putar{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes putarKilau{to{--putar:360deg}}
+.player-container.gaya-ios::before,.player-container.gaya-ios::after{animation:putarKilau 8s linear infinite}
+body.kilau-diam .player-container::before,body.kilau-diam .player-container::after{animation:none!important}
+
+/* Rentang waktu potong (sama seperti proyek sebelumnya) */
+.time-range-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.time-range-box {
+    background: rgba(0, 0, 0, 0.36);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.time-sub-label {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 500;
+}
+
+.split-time-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.split-time-num {
+    padding: 7px 4px !important;
+    min-width: 0;
+}
+
+.split-time-colon {
+    font-size: 16px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.7);
+    user-select: none;
+}
+
+.ios-time-input {
+    width: 100%;
+    padding: 7px 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+}
+
+.ios-time-input:focus {
+    border-color: #007aff;
+    background: rgba(0, 122, 255, 0.14);
+}
+
+.mini-pill-btn {
+    background: rgba(0, 122, 255, 0.25);
+    border: 1px solid rgba(0, 122, 255, 0.5);
+    color: #5ac8fa;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.mini-sub-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.mini-sub-btn:active {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.range-summary-text {
+    font-size: 11.5px;
+    color: #34c759;
+    font-weight: 600;
+    text-align: right;
+}
+
+#preview-sampul{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:5}
