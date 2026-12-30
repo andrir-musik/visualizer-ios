@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Web Music Player - 16:9</title>
+    
+    <!-- FONT SF PRO DISPLAY RESMI -->
+    <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/sf-pro-display">
+    
+    <!-- FONT AWESOME UNTUK IKON LAIN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- MP4-MUXER UNTUK EXPORT MP4 DURASI PENUH (WEBCODECS) -->
+    <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+
+    <link rel="stylesheet" href="style.css?v=311">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+<filter id="lg2" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+<feDisplacementMap in="SourceGraphic" scale="0.25" xChannelSelector="R" yChannelSelector="G"/>
+</filter>
+</svg>
+
+    <!-- KANVAS VIDEO YOUTUBE 16:9 (1920 x 1080) -->
+    <div class="viewport-workspace">
+        <div class="youtube-canvas-16x9" id="youtube-canvas-16x9">
+
+            <!-- LAYER BACKGROUND (SUPPORT GAMBAR & VIDEO BLUR) -->
+            <div id="bg-blur-layer">
+                <video id="bg-video" autoplay loop muted playsinline style="display: none;"></video>
+            </div>
+
+            <!-- FRAME MUSIC CONTROL HORIZONTAL LIQUID GLASS -->
+            <div class="player-container" id="player-container">
+                <!-- SAPUAN KILAUAN CAHAYA KACA TIPIS -->
+                <div class="glass-sheen-overlay" aria-hidden="true"></div>
+
+                <!-- BARIS 1: JUDUL & ARTIS TENGAH + VISUALIZER RAPAT KANAN -->
+                <div class="info-visualizer-row">
+                    <div class="song-info">
+                        <!-- JUDUL LAGU -->
+                        <div class="marquee-container" id="title-wrapper" style="cursor: pointer;" title="Klik untuk ganti judul lagu">
+                            <div class="marquee-content" id="marquee-content">
+                                <span id="song-title">Judul Lagu Akan Berjalan Di Sini</span>
+                                <span id="song-title-clone">Judul Lagu Akan Berjalan Di Sini</span>
+                            </div>
+                        </div>
+                        <!-- NAMA ARTIS -->
+                        <div class="marquee-container artist-marquee" id="artist-wrapper" style="cursor: pointer;" title="Klik untuk ganti nama artis">
+                            <div class="marquee-content" id="artist-marquee-content">
+                                <span id="artist-name">ANDRI PUTRA REMIX</span>
+                                <span id="artist-name-clone">ANDRI PUTRA REMIX</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="visualizer" id="visualizer">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                </div>
+
+                <!-- BARIS 2: WAKTU KIRI - PROGRESS BAR - SISA WAKTU KANAN -->
+                <div class="progress-container">
+                    <span id="current-time" class="time-label">0:00</span>
+                    <input type="range" id="progress-bar" value="0" min="0" max="100">
+                    <span id="duration" class="time-label">-0:00</span>
+                </div>
+
+                <!-- BARIS 3: BINTANG VIBRANCY iOS - KONTROL UTAMA - IKON OUTPUT -->
+                <div class="controls">
+                    <button id="star-btn" class="star-btn" aria-label="Favorite">
+                        <svg viewBox="0 0 24 24" class="ios-star-svg">
+                            <polygon points="12,2.2 15,8.4 21.8,9.3 16.8,14.1 18,20.8 12,17.6 6,20.8 7.2,14.1 2.2,9.3 9,8.4" />
+                        </svg>
+                    </button>
+                    
+                    <div class="main-controls">
+                        <button id="prev-btn" class="control-btn" aria-label="Previous Track">
+                            <svg viewBox="0 0 100 100" class="ios-track-svg">
+                                <g fill="currentColor">
+                                    <path d="M 48,27.5 C 49.8,26.4 52,27.7 52,29.8 L 52,70.2 C 52,72.3 49.8,73.6 48,72.5 L 19.5,52.3 C 17.8,51.1 17.8,48.9 19.5,47.7 Z" />
+                                    <path d="M 80,27.5 C 81.8,26.4 84,27.7 84,29.8 L 84,70.2 C 84,72.3 81.8,73.6 80,72.5 L 51.5,52.3 C 49.8,51.1 49.8,48.9 51.5,47.7 Z" />
+                                </g>
+                            </svg>
+                        </button>
+                        
+                        <button id="play-btn" class="play-btn" aria-label="Play or Pause"><i class="fas fa-play"></i></button>
+                        
+                        <button id="next-btn" class="control-btn" aria-label="Next Track">
+                            <svg viewBox="0 0 100 100" class="ios-track-svg">
+                                <g fill="currentColor">
+                                    <path d="M 20,27.5 C 18.2,26.4 16,27.7 16,29.8 L 16,70.2 C 16,72.3 18.2,73.6 20,72.5 L 48.5,52.3 C 50.2,51.1 50.2,48.9 48.5,47.7 Z" />
+                                    <path d="M 52,27.5 C 50.2,26.4 48,27.7 48,29.8 L 48,70.2 C 48,72.3 50.2,73.6 52,72.5 L 80.5,52.3 C 82.2,51.1 82.2,48.9 80.5,47.7 Z" />
+                                </g>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button class="device-btn" id="output-btn" aria-label="Pilih Output Audio">
+                        <span class="ref-airpods-icon">
+                            <svg viewBox="0 0 65 44.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M10.6 9.9 L10.8 9.3 L10.9 8.7 L11.1 8.2 L11.3 7.6 L11.6 7.1 L11.9 6.5 L12.2 6.0 L12.5 5.5 L12.8 5.0 L13.2 4.6 L13.6 4.2 L14.0 3.7 L14.4 3.4 L14.8 3.0 L15.3 2.7 L15.8 2.4 L16.2 2.1 L16.7 1.9 L17.2 1.6 L17.8 1.5 L18.3 1.3 L18.8 1.2 L19.3 1.1 L19.9 1.0 L20.4 1.0 L21.0 1.0 L21.5 1.0 L22.0 1.1 L22.6 1.2 L23.1 1.3 L23.6 1.5 L24.1 1.7 L24.6 1.9 L25.1 2.2 L25.6 2.5 L26.1 2.8 L26.5 3.1 L26.9 3.5 L27.4 3.9 L27.8 4.3 L28.1 4.7 L28.5 5.2 L28.8 5.7 L29.1 6.2 L29.4 6.7 L29.7 7.2 L29.9 7.8 L30.1 8.3 L30.3 8.9 L30.5 9.5 L30.6 10.1 L30.7 10.7 L30.8 11.3 L30.9 11.9 L30.9 12.5 L30.9 13.2 L30.9 13.8 L30.8 14.4 L30.7 15.0 L30.6 15.6 L30.4 16.2 L30.3 16.8 L30.1 17.3 L29.9 17.9 L29.6 18.4 L29.3 19.0 L29.0 19.5 L28.7 20.0 L28.4 20.5 L28.0 20.9 L27.6 21.3 L27.2 21.8 L26.8 22.1 L26.4 22.5 L25.9 22.8 L25.4 23.1 L25.0 23.4 L24.5 23.6 L24.0 23.9 L23.4 24.0 L22.9 24.2 L22.4 24.3 L21.9 24.4 L21.3 24.5 L20.8 24.5 L20.2 24.5 L19.7 24.5 L19.2 24.4 L18.6 24.3 L18.1 24.2 L17.6 24.0 L17.1 23.8 L16.9 23.7 L16.8 23.6 L17.0 23.2 L17.2 22.7 L17.4 22.3 L17.5 21.8 L17.7 21.4 L17.8 20.9 L17.9 20.4 L17.9 20.0 L18.0 19.5 L18.0 19.0 L18.0 18.5 L17.9 18.0 L17.9 17.6 L17.8 17.1 L17.7 16.6 L17.5 16.2 L17.4 15.7 L17.2 15.3 L17.0 14.8 L16.8 14.4 L16.5 14.0 L16.2 13.6 L15.9 13.2 L15.6 12.8 L15.3 12.5 L15.0 12.2 L14.6 11.9 L14.2 11.6 L13.8 11.3 L13.4 11.0 L13.0 10.8 L12.5 10.6 L12.1 10.4 L11.6 10.3 L11.2 10.1 L10.7 10.0 L10.6 10.0 Z M16.5 26.5 H22.4 A0.9 0.9 0 0 1 23.3 27.4 V42.6 A0.9 0.9 0 0 1 22.4 43.5 H16.5 A0.9 0.9 0 0 1 15.6 42.6 V27.4 A0.9 0.9 0 0 1 16.5 26.5 Z" fill="currentColor"/>
+                                <circle cx="8.8" cy="19" r="7.8" fill="currentColor" fill-opacity="0.55"/>
+                                <path d="M22.3 10.6L25.3 8.2" stroke="rgba(0,0,0,0.5)" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+                                <path d="M5.8 19.4L8 21.6" stroke="rgba(0,0,0,0.5)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+                                <path d="M54.3 9.9 L54.1 9.3 L54.0 8.7 L53.8 8.2 L53.6 7.6 L53.3 7.1 L53.0 6.5 L52.7 6.0 L52.4 5.5 L52.1 5.0 L51.7 4.6 L51.3 4.2 L50.9 3.7 L50.5 3.4 L50.1 3.0 L49.6 2.7 L49.1 2.4 L48.7 2.1 L48.2 1.9 L47.7 1.6 L47.1 1.5 L46.6 1.3 L46.1 1.2 L45.6 1.1 L45.0 1.0 L44.5 1.0 L43.9 1.0 L43.4 1.0 L42.9 1.1 L42.3 1.2 L41.8 1.3 L41.3 1.5 L40.8 1.7 L40.3 1.9 L39.8 2.2 L39.3 2.5 L38.8 2.8 L38.4 3.1 L38.0 3.5 L37.5 3.9 L37.1 4.3 L36.8 4.7 L36.4 5.2 L36.1 5.7 L35.8 6.2 L35.5 6.7 L35.2 7.2 L35.0 7.8 L34.8 8.3 L34.6 8.9 L34.4 9.5 L34.3 10.1 L34.2 10.7 L34.1 11.3 L34.0 11.9 L34.0 12.5 L34.0 13.2 L34.0 13.8 L34.1 14.4 L34.2 15.0 L34.3 15.6 L34.5 16.2 L34.6 16.8 L34.8 17.3 L35.0 17.9 L35.3 18.4 L35.6 19.0 L35.9 19.5 L36.2 20.0 L36.5 20.5 L36.9 20.9 L37.3 21.3 L37.7 21.8 L38.1 22.1 L38.5 22.5 L39.0 22.8 L39.5 23.1 L39.9 23.4 L40.4 23.6 L40.9 23.9 L41.5 24.0 L42.0 24.2 L42.5 24.3 L43.0 24.4 L43.6 24.5 L44.1 24.5 L44.7 24.5 L45.2 24.5 L45.7 24.4 L46.3 24.3 L46.8 24.2 L47.3 24.0 L47.8 23.8 L48.0 23.7 L48.1 23.6 L47.9 23.2 L47.7 22.7 L47.5 22.3 L47.4 21.8 L47.2 21.4 L47.1 20.9 L47.0 20.4 L47.0 20.0 L46.9 19.5 L46.9 19.0 L46.9 18.5 L47.0 18.0 L47.0 17.6 L47.1 17.1 L47.2 16.6 L47.4 16.2 L47.5 15.7 L47.7 15.3 L47.9 14.8 L48.1 14.4 L48.4 14.0 L48.7 13.6 L49.0 13.2 L49.3 12.8 L49.6 12.5 L49.9 12.2 L50.3 11.9 L50.7 11.6 L51.1 11.3 L51.5 11.0 L51.9 10.8 L52.4 10.6 L52.8 10.4 L53.3 10.3 L53.7 10.1 L54.2 10.0 L54.3 10.0 Z M42.5 26.5 H48.4 A0.9 0.9 0 0 1 49.3 27.4 V42.6 A0.9 0.9 0 0 1 48.4 43.5 H42.5 A0.9 0.9 0 0 1 41.6 42.6 V27.4 A0.9 0.9 0 0 1 42.5 26.5 Z" fill="currentColor"/>
+                                <circle cx="56.1" cy="19" r="7.8" fill="currentColor" fill-opacity="0.55"/>
+                                <path d="M42.6 10.6L39.6 8.2" stroke="rgba(0,0,0,0.5)" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+                                <path d="M59.1 19.4L56.9 21.6" stroke="rgba(0,0,0,0.5)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+
+                <audio id="main-audio" crossorigin="anonymous"></audio>
+                <audio id="pop-sound" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+                
+                <input type="file" id="bg-input" accept="image/*,video/*" style="display: none;">
+                <input type="file" id="audio-file-input" accept="audio/*" style="display: none;">
+            </div>
+        </div>
+    </div>
+
+    <!-- KANVAS RENDER EXPORT (OFFSCREEN, BUKAN DISPLAY:NONE AGAR GPU ANDROID AKTIF) -->
+    <canvas id="export-render-canvas" width="1920" height="1080" class="offscreen-export-canvas"></canvas>
+
+    <!-- MODAL OUTPUT AUDIO (SEMUA 9 PILIHAN ASLI DIPERTAHANKAN) -->
+    <div id="ios-output-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content">
+            <div class="modal-header">Pilih Output Audio</div>
+            
+            <button class="modal-option-btn" id="btn-airplay">
+                <span class="svg-airplay-wrapper">
+                    <svg viewBox="110 80 292 310" class="svg-airplay-icon">
+                        <g transform="translate(256, 230)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M -90.5 90.5 A 128 128 0 1 1 90.5 90.5" stroke-width="18"/>
+                            <path d="M -64.3 64.3 A 91 91 0 1 1 64.3 64.3" stroke-width="18"/>
+                            <path d="M -38.2 38.2 A 54 54 0 1 1 38.2 38.2" stroke-width="18"/>
+                            <path d="M 0 24 L 102 136 L -102 136 Z" fill="currentColor" stroke="currentColor" stroke-width="6"/>
+                        </g>
+                    </svg>
+                </span>
+                AirPlay
+            </button>
+            
+            <button class="modal-option-btn selected-output" id="btn-airpods">
+                <span class="earbud-icon-wrapper">
+                    <svg viewBox="0 0 65 44.5" class="earbud-icon-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10.6 9.9 L10.8 9.3 L10.9 8.7 L11.1 8.2 L11.3 7.6 L11.6 7.1 L11.9 6.5 L12.2 6.0 L12.5 5.5 L12.8 5.0 L13.2 4.6 L13.6 4.2 L14.0 3.7 L14.4 3.4 L14.8 3.0 L15.3 2.7 L15.8 2.4 L16.2 2.1 L16.7 1.9 L17.2 1.6 L17.8 1.5 L18.3 1.3 L18.8 1.2 L19.3 1.1 L19.9 1.0 L20.4 1.0 L21.0 1.0 L21.5 1.0 L22.0 1.1 L22.6 1.2 L23.1 1.3 L23.6 1.5 L24.1 1.7 L24.6 1.9 L25.1 2.2 L25.6 2.5 L26.1 2.8 L26.5 3.1 L26.9 3.5 L27.4 3.9 L27.8 4.3 L28.1 4.7 L28.5 5.2 L28.8 5.7 L29.1 6.2 L29.4 6.7 L29.7 7.2 L29.9 7.8 L30.1 8.3 L30.3 8.9 L30.5 9.5 L30.6 10.1 L30.7 10.7 L30.8 11.3 L30.9 11.9 L30.9 12.5 L30.9 13.2 L30.9 13.8 L30.8 14.4 L30.7 15.0 L30.6 15.6 L30.4 16.2 L30.3 16.8 L30.1 17.3 L29.9 17.9 L29.6 18.4 L29.3 19.0 L29.0 19.5 L28.7 20.0 L28.4 20.5 L28.0 20.9 L27.6 21.3 L27.2 21.8 L26.8 22.1 L26.4 22.5 L25.9 22.8 L25.4 23.1 L25.0 23.4 L24.5 23.6 L24.0 23.9 L23.4 24.0 L22.9 24.2 L22.4 24.3 L21.9 24.4 L21.3 24.5 L20.8 24.5 L20.2 24.5 L19.7 24.5 L19.2 24.4 L18.6 24.3 L18.1 24.2 L17.6 24.0 L17.1 23.8 L16.9 23.7 L16.8 23.6 L17.0 23.2 L17.2 22.7 L17.4 22.3 L17.5 21.8 L17.7 21.4 L17.8 20.9 L17.9 20.4 L17.9 20.0 L18.0 19.5 L18.0 19.0 L18.0 18.5 L17.9 18.0 L17.9 17.6 L17.8 17.1 L17.7 16.6 L17.5 16.2 L17.4 15.7 L17.2 15.3 L17.0 14.8 L16.8 14.4 L16.5 14.0 L16.2 13.6 L15.9 13.2 L15.6 12.8 L15.3 12.5 L15.0 12.2 L14.6 11.9 L14.2 11.6 L13.8 11.3 L13.4 11.0 L13.0 10.8 L12.5 10.6 L12.1 10.4 L11.6 10.3 L11.2 10.1 L10.7 10.0 L10.6 10.0 Z M16.5 26.5 H22.4 A0.9 0.9 0 0 1 23.3 27.4 V42.6 A0.9 0.9 0 0 1 22.4 43.5 H16.5 A0.9 0.9 0 0 1 15.6 42.6 V27.4 A0.9 0.9 0 0 1 16.5 26.5 Z" fill="currentColor"/>
+                        <circle cx="8.8" cy="19" r="7.8" fill="currentColor" fill-opacity="0.55"/>
+                        <path d="M22.3 10.6L25.3 8.2" stroke="rgba(0,0,0,0.5)" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+                        <path d="M5.8 19.4L8 21.6" stroke="rgba(0,0,0,0.5)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+                        <path d="M54.3 9.9 L54.1 9.3 L54.0 8.7 L53.8 8.2 L53.6 7.6 L53.3 7.1 L53.0 6.5 L52.7 6.0 L52.4 5.5 L52.1 5.0 L51.7 4.6 L51.3 4.2 L50.9 3.7 L50.5 3.4 L50.1 3.0 L49.6 2.7 L49.1 2.4 L48.7 2.1 L48.2 1.9 L47.7 1.6 L47.1 1.5 L46.6 1.3 L46.1 1.2 L45.6 1.1 L45.0 1.0 L44.5 1.0 L43.9 1.0 L43.4 1.0 L42.9 1.1 L42.3 1.2 L41.8 1.3 L41.3 1.5 L40.8 1.7 L40.3 1.9 L39.8 2.2 L39.3 2.5 L38.8 2.8 L38.4 3.1 L38.0 3.5 L37.5 3.9 L37.1 4.3 L36.8 4.7 L36.4 5.2 L36.1 5.7 L35.8 6.2 L35.5 6.7 L35.2 7.2 L35.0 7.8 L34.8 8.3 L34.6 8.9 L34.4 9.5 L34.3 10.1 L34.2 10.7 L34.1 11.3 L34.0 11.9 L34.0 12.5 L34.0 13.2 L34.0 13.8 L34.1 14.4 L34.2 15.0 L34.3 15.6 L34.5 16.2 L34.6 16.8 L34.8 17.3 L35.0 17.9 L35.3 18.4 L35.6 19.0 L35.9 19.5 L36.2 20.0 L36.5 20.5 L36.9 20.9 L37.3 21.3 L37.7 21.8 L38.1 22.1 L38.5 22.5 L39.0 22.8 L39.5 23.1 L39.9 23.4 L40.4 23.6 L40.9 23.9 L41.5 24.0 L42.0 24.2 L42.5 24.3 L43.0 24.4 L43.6 24.5 L44.1 24.5 L44.7 24.5 L45.2 24.5 L45.7 24.4 L46.3 24.3 L46.8 24.2 L47.3 24.0 L47.8 23.8 L48.0 23.7 L48.1 23.6 L47.9 23.2 L47.7 22.7 L47.5 22.3 L47.4 21.8 L47.2 21.4 L47.1 20.9 L47.0 20.4 L47.0 20.0 L46.9 19.5 L46.9 19.0 L46.9 18.5 L47.0 18.0 L47.0 17.6 L47.1 17.1 L47.2 16.6 L47.4 16.2 L47.5 15.7 L47.7 15.3 L47.9 14.8 L48.1 14.4 L48.4 14.0 L48.7 13.6 L49.0 13.2 L49.3 12.8 L49.6 12.5 L49.9 12.2 L50.3 11.9 L50.7 11.6 L51.1 11.3 L51.5 11.0 L51.9 10.8 L52.4 10.6 L52.8 10.4 L53.3 10.3 L53.7 10.1 L54.2 10.0 L54.3 10.0 Z M42.5 26.5 H48.4 A0.9 0.9 0 0 1 49.3 27.4 V42.6 A0.9 0.9 0 0 1 48.4 43.5 H42.5 A0.9 0.9 0 0 1 41.6 42.6 V27.4 A0.9 0.9 0 0 1 42.5 26.5 Z" fill="currentColor"/>
+                        <circle cx="56.1" cy="19" r="7.8" fill="currentColor" fill-opacity="0.55"/>
+                        <path d="M42.6 10.6L39.6 8.2" stroke="rgba(0,0,0,0.5)" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+                        <path d="M59.1 19.4L56.9 21.6" stroke="rgba(0,0,0,0.5)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </span>
+                ANDRI PUTRA AIRPODS
+            </button>
+
+            <button class="modal-option-btn" id="btn-air-pods-baru">
+                <span class="svg-airpods-wrapper">
+                    <svg viewBox="100 50 312 412" class="svg-airpods-icon">
+                        <g stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M125 210 C125 185 145 170 175 170 L337 170 C367 170 387 185 387 210 L387 250 L125 250 Z" fill="#cfe3e2" stroke-width="8" />
+                            <path d="M205 240 L205 320 M236 170 L236 240" stroke-width="8" />
+                            <path d="M197 175 C165 175 125 155 125 115 C125 78 152 68 185 68 C225 68 238 98 238 135 L238 240 L205 240 L205 170 C205 150 185 140 170 152 C158 162 165 175 197 175 Z" fill="#f7fafc" stroke-width="8" />
+                            <ellipse cx="147" cy="122" rx="4.5" ry="4.5" fill="#000" stroke="none" />
+                            <path d="M195 85 C208 95 218 108 218 108" fill="none" stroke-width="8" />
+                            <path d="M307 240 L307 320 M276 170 L276 240" stroke-width="8" />
+                            <path d="M315 175 C347 175 387 155 387 115 C387 78 360 68 327 68 C287 68 274 98 274 135 L274 240 L307 240 L307 170 C307 150 327 140 342 152 C354 162 347 175 315 175 Z" fill="#f7fafc" stroke-width="8" />
+                            <ellipse cx="365" cy="122" rx="4.5" ry="4.5" fill="#000" stroke="none" />
+                            <path d="M317 85 C304 95 294 108 294 108" fill="none" stroke-width="8" />
+                            <path d="M145 175 C130 175 124 188 124 205 C124 235 145 250 175 250 L337 250 C367 250 388 235 388 205 C388 188 382 175 367 175 Z" fill="#cfe3e2" stroke-width="8" />
+                            <path d="M124 260 L388 260 L388 375 C388 425 355 445 315 445 L197 445 C157 445 124 425 124 375 Z" fill="#cfe3e2" stroke-width="8" />
+                            <circle cx="256" cy="290" r="4" fill="#000000" stroke="none" />
+                        </g>
+                    </svg>
+                </span>
+                Andri Putra Air Pods
+            </button>
+            
+            <button class="modal-option-btn" id="btn-andri-bt">
+                <span class="svg-speaker-bt-wrapper">
+                    <svg viewBox="0 0 29 24" class="svg-speaker-bt-icon">
+                        <path d="M1.5 8.5 H5.5 L12 3 V21 L5.5 15.5 H1.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M17 8 L26.5 16 L21.5 20.5 V3.5 L26.5 8 L17 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                Andri-78BT
+            </button>
+
+            <button class="modal-option-btn" id="btn-android">
+                <i class="fab fa-android"></i> Android-PRO
+            </button>
+            
+            <button class="modal-option-btn" id="btn-genz">
+                <i class="fas fa-music"></i> BREAKBEAT GEN-Z
+            </button>
+            <button class="modal-option-btn" id="btn-asik">
+                <i class="fas fa-compact-disc disc-spin"></i> BREAKBEAT ASIK
+            </button>
+            <button class="modal-option-btn" id="btn-mode-tinggi">
+                <i class="fas fa-headset"></i> MODE LAGI TINGGI
+            </button>
+            <button class="modal-option-btn" id="btn-mode-halu">
+                <i class="fas fa-headset"></i> MODE LAGI HALU
+            </button>
+
+            <button class="modal-cancel-btn" id="close-output-modal-btn">Batal</button>
+        </div>
+    </div>
+
+    <!-- MODAL GANTI JUDUL -->
+    <div id="ios-title-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content ios-input-modal">
+            <div class="modal-header" style="background: transparent; border: none; padding-bottom: 5px; font-weight: 600; font-size: 16px; color: #fff;">Ubah Judul Lagu</div>
+            <div style="font-size: 12px; color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 12px;">Masukkan judul lagu baru:</div>
+            <input type="text" id="title-input-field" placeholder="Ketik judul lagu..." class="ios-text-input">
+            <div style="display: flex; gap: 10px;">
+                <button id="title-cancel-btn" class="ios-small-btn">Batal</button>
+                <button id="title-save-btn" class="ios-small-btn primary">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GANTI ARTIS -->
+    <div id="ios-artist-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content ios-input-modal">
+            <div class="modal-header" style="background: transparent; border: none; padding-bottom: 5px; font-weight: 600; font-size: 16px; color: #fff;">Ubah Nama Artis</div>
+            <div style="font-size: 12px; color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 12px;">Masukkan nama artis atau remixer baru:</div>
+            <input type="text" id="artist-input-field" placeholder="Ketik nama artis..." class="ios-text-input">
+            <div style="display: flex; gap: 10px;">
+                <button id="artist-cancel-btn" class="ios-small-btn">Batal</button>
+                <button id="artist-save-btn" class="ios-small-btn primary">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ASSISTIVE TOUCH BULAT -->
+    <div id="assistive-touch" class="assistive-touch">
+        <svg viewBox="113 113 274 274" class="assistive-svg">
+            <circle cx="250" cy="250" r="137" fill="rgba(55, 55, 55, 0.72)"/>
+            <circle cx="250" cy="250" r="110" fill="rgba(125, 125, 125, 0.82)"/>
+            <circle cx="250" cy="250" r="86" fill="rgba(195, 195, 195, 0.92)"/>
+            <circle cx="250" cy="250" r="60" fill="#ffffff"/>
+        </svg>
+    </div>
+
+    <!-- MENU ASISTEN -->
+    <div id="ios-assistive-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content">
+            <div class="modal-header">Menu Asisten</div>
+            
+            <button class="modal-option-btn" id="btn-ganti-musik" style="color: #34c759; font-weight: 600;">
+                <i class="fas fa-file-audio" style="margin-right: 8px;"></i> Ganti Musik
+            </button>
+            <button class="modal-option-btn" id="btn-ganti-bg" style="color: #007aff; font-weight: 600;">
+                <i class="fas fa-image" style="margin-right: 8px;"></i> Ganti Background
+            </button>
+            <button class="modal-option-btn" id="btn-open-frame-settings" style="color: #ff9f0a; font-weight: 600;">
+                <i class="fas fa-sliders" style="margin-right: 8px;"></i> Atur Frame &amp; Kanvas 16:9
+            </button>
+            <button class="modal-option-btn" id="btn-screen-record" style="color: #ff3b30; font-weight: 600;">
+                <i class="fas fa-video" style="margin-right: 8px;"></i> Export Video 16:9 (MP4)
+            </button>
+            <button class="modal-cancel-btn" id="close-assistive-modal">Kembali</button>
+        </div>
+    </div>
+
+    <!-- MODAL PENGATURAN FRAME & KANVAS 16:9 (DEFAULT SKALA 195%) -->
+    <div id="ios-frame-settings-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content ios-settings-panel">
+            <div class="modal-header">Atur Frame &amp; Kanvas 16:9</div>
+            <div class="settings-body">
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Skala Frame</span>
+                        <span id="val-frame-scale">195%</span>
+                    </div>
+                    <input type="range" id="slider-frame-scale" min="50" max="250" value="195">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Posisi Horizontal (X)</span>
+                        <span id="val-frame-x">0 px</span>
+                    </div>
+                    <input type="range" id="slider-frame-x" min="-700" max="700" value="0">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Posisi Vertikal (Y)</span>
+                        <span id="val-frame-y">0 px</span>
+                    </div>
+                    <input type="range" id="slider-frame-y" min="-400" max="400" value="0">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Warna Frame</span></div>
+                    <select id="select-warna" class="ios-select"><option value="asli">Asli (bening)</option><option value="abu">Abu-abu</option><option value="hitam">Hitam</option></select>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Kepekatan Warna</span><span id="val-warna">45%</span></div>
+                    <input type="range" id="slider-warna" min="10" max="90" value="45">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Animasi Kilau Tepi</span><input type="checkbox" id="toggle-kilau" checked style="width:22px;height:22px;accent-color:#34c759"></div>
+                    
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Gaya Bingkai</span></div>
+                    <select id="select-gaya" class="ios-select"><option value="asli">Asli</option><option value="v3">iOS V3 (kilau bawah)</option><option value="v4">iOS V4 (kilau menyilang)</option><option value="v5">V5 (dua garis)</option><option value="sampul">Sampul (landscape)</option></select>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Tinggi Bar Visualizer</span><span id="val-viz-tinggi">100%</span></div>
+                    <input type="range" id="slider-viz-tinggi" min="30" max="180" value="100">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Transparansi Bar Visualizer</span><span id="val-viz-alpha">100%</span></div>
+                    <input type="range" id="slider-viz-alpha" min="10" max="100" value="100">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Efek Cembung Tepi Kaca</span><span id="val-lensa">78%</span></div>
+                    <input type="range" id="slider-lensa" min="0" max="100" value="78">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Blur Background</span>
+                        <span id="val-bg-blur">21 px</span>
+                    </div>
+                    <input type="range" id="slider-bg-blur" min="0" max="50" value="21">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Transparansi Panel Kaca</span>
+                        <span id="val-panel-alpha">12%</span>
+                    </div>
+                    <input type="range" id="slider-panel-alpha" min="0" max="45" value="12">
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Volume Preview</span>
+                    </div>
+                    <div class="volume-container">
+                        <i class="fas fa-volume-off" id="vol-mute-btn" style="font-size: 13px; cursor: pointer; width: 16px; text-align: center;"></i>
+                        <input type="range" id="volume-slider" value="70" min="0" max="100">
+                        <i class="fas fa-volume-up" id="vol-max-btn" style="font-size: 13px; cursor: pointer;"></i>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 6px;">
+                    <button id="btn-reset-frame" class="ios-small-btn">Reset (195%)</button>
+                    <button id="btn-close-frame-settings" class="ios-small-btn primary">Selesai</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EXPORT VIDEO 16:9 -->
+    <div id="ios-export-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content ios-settings-panel">
+            <div class="modal-header">Export Video YouTube 16:9 (v3.4)</div>
+            <div class="settings-body">
+                <div class="setting-group">
+                    <label>Resolusi Video (16:9)</label>
+                    <select id="export-resolution" class="ios-select">
+                        <option value="1080p" selected>1920 × 1080 (Full HD 1080p)</option>
+                        <option value="720p">1280 × 720 (HD 720p)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label-row"><span>Bit Rate Video (kualitas)</span></div>
+                    <select id="export-bitrate" class="ios-select">
+                        <option value="4">4 Mbps — hemat (±31 MB/menit)</option>
+                        <option value="8">8 Mbps — bagus (±61 MB/menit)</option>
+                        <option value="12">12 Mbps — YouTube 1080p60 (±91 MB/menit)</option>
+                        <option value="16" selected>16 Mbps — tinggi (±121 MB/menit)</option>
+                        <option value="24">24 Mbps — sangat tinggi (±181 MB/menit)</option>
+                    </select>
+                </div>
+
+                <!-- RENTANG WAKTU PRAKTIS (MENIT & DETIK TERPISAH, TANPA PERLU KETIK TITIK DUA) -->
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <span>Rentang Waktu Potong</span>
+                        <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+                            <button type="button" class="mini-pill-btn preset-dur-btn" data-dur="15">15d</button>
+                            <button type="button" class="mini-pill-btn preset-dur-btn" data-dur="30">30d</button>
+                            <button type="button" class="mini-pill-btn preset-dur-btn" data-dur="60">60d</button>
+                            <button type="button" id="btn-export-full-song" class="mini-pill-btn">Full Lagu</button>
+                        </div>
+                    </div>
+                    <div class="time-range-grid">
+                        <div class="time-range-box">
+                            <span class="time-sub-label">Mulai (Menit : Detik)</span>
+                            <div class="split-time-row">
+                                <input type="number" id="export-start-min" class="ios-time-input split-time-num" value="0" min="0" max="999" inputmode="numeric" aria-label="Menit Mulai">
+                                <span class="split-time-colon">:</span>
+                                <input type="number" id="export-start-sec" class="ios-time-input split-time-num" value="0" min="0" max="59" inputmode="numeric" aria-label="Detik Mulai">
+                            </div>
+                            <button type="button" id="btn-set-start-now" class="mini-sub-btn">Dari Posisi Kini</button>
+                        </div>
+                        <div class="time-range-box">
+                            <span class="time-sub-label">Akhir (Menit : Detik)</span>
+                            <div class="split-time-row">
+                                <input type="number" id="export-end-min" class="ios-time-input split-time-num" value="0" min="0" max="999" inputmode="numeric" aria-label="Menit Akhir">
+                                <span class="split-time-colon">:</span>
+                                <input type="number" id="export-end-sec" class="ios-time-input split-time-num" value="30" min="0" max="59" inputmode="numeric" aria-label="Detik Akhir">
+                            </div>
+                            <button type="button" id="btn-set-end-now" class="mini-sub-btn">Sampai Posisi Kini</button>
+                        </div>
+                    </div>
+                    <div id="export-range-summary" class="range-summary-text">Durasi clip: 0:30</div>
+                </div>
+
+                <div class="setting-group">
+                    <label>Frame Rate (FPS)</label>
+                    <select id="export-fps" class="ios-select">
+                        <option value="24">24 FPS (Sinematik)</option>
+                        <option value="30" selected>30 FPS (Standar YouTube)</option>
+                        <option value="60">60 FPS (Sangat Halus)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <label>Format &amp; Mesin Render</label>
+                    <select id="export-format" class="ios-select">
+                        <option value="mp4_webcodecs" selected>MP4 (WebCodecs Offline — Durasi Penuh)</option>
+                        <option value="webm_recorder">WebM (MediaRecorder Real-time Stabil)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <label>Target Lokasi Simpan</label>
+                    <select id="export-storage-target" class="ios-select">
+                        <option value="prompt" selected>Tanya lokasi sebelum render (bisa flashdisk / SD)</option>
+                        <option value="download">Simpan setelah render selesai</option>
+                    </select>
+                </div>
+
+                <div id="codec-support-info" class="codec-info-box">
+                    Memeriksa dukungan WebCodecs MP4...
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 6px;">
+                    <button id="btn-close-export-modal" class="ios-small-btn">Batal</button>
+                    <button id="btn-start-export" class="ios-small-btn danger">Mulai Render</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY PROGRESS RENDER -->
+    <div id="export-progress-overlay" class="export-progress-overlay">
+        <div class="export-progress-card">
+            <div class="export-title">Merender Video 16:9...</div>
+            <div id="export-status-spec" class="export-sub">Menyiapkan kanvas...</div>
+            <div class="export-progress-bar-bg">
+                <div id="export-progress-fill" class="export-progress-fill"></div>
+            </div>
+            <div class="export-progress-meta">
+                <span id="export-percent-text">0%</span>
+                <span id="export-time-text">0:00 / 0:00</span>
+            </div>
+            <div id="export-frame-debug" class="export-debug-line">Menunggu frame pertama...</div>
+            <div style="display: flex; gap: 10px; margin-top: 14px;">
+                <button id="btn-cancel-export" class="ios-small-btn">Batalkan</button>
+                <button id="btn-finish-export-now" class="ios-small-btn success">Simpan Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SIMPAN HASIL VIDEO & PREVIEW -->
+    <div id="ios-save-video-modal" class="ios-modal-overlay">
+        <div class="ios-modal-content ios-settings-panel" style="max-width: 345px;">
+            <div class="modal-header">Export Video Selesai!</div>
+            <div class="settings-body">
+                <video id="export-preview-video" controls playsinline style="width: 100%; border-radius: 10px; background: #000; max-height: 175px;"></video>
+                <div id="save-video-summary" class="codec-info-box" style="text-align: left;"></div>
+                <button class="ios-small-btn primary" id="btn-save-saf-picker" style="width: 100%;">
+                    <i class="fas fa-folder-open" style="margin-right: 6px;"></i> Pilih Folder (Internal / Kartu SD)
+                </button>
+                <button class="ios-small-btn success" id="btn-save-share-android" style="width: 100%;">
+                    <i class="fas fa-share-nodes" style="margin-right: 6px;"></i> Simpan / Kirim via Android
+                </button>
+                <button class="ios-small-btn" id="btn-save-direct-download" style="width: 100%;">
+                    <i class="fas fa-download" style="margin-right: 6px;"></i> Unduh Langsung (Download)
+                </button>
+                <button class="ios-small-btn" id="btn-close-save-modal" style="width: 100%; background: rgba(255,255,255,0.08);">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js?v=311"></script>
+</body>
+</html>
